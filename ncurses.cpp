@@ -1,8 +1,11 @@
 #include <iostream>
+#include <ncurses.h>
+
 using namespace std;
 
 int player_x = 30;
 int player_y = 15;
+int score = 0;
 
 const int height = 30;
 const int width = 60;
@@ -19,80 +22,98 @@ void initiate_map(){
       }
     }
   }
+  grid[player_y][player_x] = '@';
 }
 
 
 
-bool movement(int new_player_x,int new_player_y){
+bool movement_normal(int new_player_x,int new_player_y){
   if(grid[new_player_y][new_player_x] != '*'){
     grid[player_y][player_x] = ' ';
+    mvaddch(player_y, player_x, ' '); 
     player_x = new_player_x;
     player_y = new_player_y;
     grid[new_player_y][new_player_x] = '@';
+    mvaddch(player_y, player_x, '@');
+    return true;
+  }
+  return false;
+}
+
+bool movement_builder(int new_player_x,int new_player_y){
+  if(grid[new_player_y][new_player_x] != '*'){
+    grid[player_y][player_x] = '&';
+    mvaddch(player_y,player_x,'&');
+    player_x = new_player_x;
+    player_y = new_player_y;
+    grid[new_player_y][new_player_x] = '@';
+    mvaddch(player_y,player_x,'@');
     return true;
   }
   return false;
 }
 
 void print_map(){
-  
   for(int i = 0;i < height;i++){
     for(int j = 0;j < width;j++){
-      cout << grid[i][j];
+      printw("%c",grid[i][j]);
     }
-    cout << endl;
+    printw("\n");
   }
+  refresh();
 }
 
 
 int main(){
+  initscr();
+  cbreak();
+  noecho();
+  curs_set(0);
+  nodelay(stdscr, TRUE);
+
+  bool buildmode = false;
   bool game_status = true;
   initiate_map();
   print_map();
+
+
   while(game_status){
-    char ch;
-    cout << "Enter a char and press Return : ";
-    cin >> ch;
+    int ch = getch();
     switch (ch){
       case 'd':
-        if(movement(player_x+1,player_y)){
-          print_map();
-        }
-        else{
-          game_status = false;
-        }
+        game_status = movement_normal(player_x+1, player_y);
         break;
       case 'a':
-        if(movement(player_x-1,player_y)){
-          print_map();
-        }
-        else{
-          game_status = false;
-        }
+        game_status = movement_normal(player_x-1, player_y);
         break;
       case 'w':
-        if(movement(player_x,player_y-1)){
-          print_map();
-        }
-        else{
-          game_status = false;
-        }
+        game_status = movement_normal(player_x, player_y-1);
         break;
       case 's':
-        if(movement(player_x,player_y+1)){
-          print_map();
+        game_status = movement_normal(player_x, player_y+1);
+        break;
+      case 'b':
+        if(buildmode == true){
+          buildmode = false;
         }
         else{
-          game_status = false;
+          buildmode = true;
         }
         break;
-      default :
-        cout << "invalid input !";
+      case 'q':
+        game_status = false;
+        break;
+      default:
+        break;
     }
     if(game_status == false){
-      cout << "You Hit The Wall !";
+      clear();
       break;
     }
+    refresh();
   }
+  
+
+  endwin();
   return 0;
 }
